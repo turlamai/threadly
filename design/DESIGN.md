@@ -142,6 +142,7 @@
 | R7 契约同步 | 通过 | 本节；token 表无数值变化。字体角色一行里的 caption2 在原型里已无对应文字（计数、时间戳、分类 chip、未读 pill 与 caption 同为 12px），宿主实现仍用 `.caption2`，见遗留。 |
 | R8 仓库门禁 | 不适用 | 仓内没有读取 `design/` 的 workflow、脚本或测试（`.github/workflows`、`scripts/`、`tests/` 均不引用）。 |
 
+**2026-11-29 移动页返回链接**：评审导航页 `design/index.html` 已由 #34 永久移除（不再提交），R4 所述「`../index.html` 返回链接指向它」随之失效。六个移动页 browse 视图的返回链接改指桌面英雄屏 `browse.html`（aria-label "Back to Browse"）。谁检查：`grep '../index.html' design/prototype/` 零命中。
 **渲染证据（无头 Chromium，2026-11-26）**：桌面 6 页 × 亮暗 1280×800、移动 6 页 × 亮暗 390×844、导航页与 reader 样例各 × 亮暗：`small` 0、`overflowX` 0、`nameless` 0、页面错误与加载失败 0；`low`（4.5:1 以下文字对，近似值）与改动前逐页相同（browse 12 / 14、thread 9 / 9，其余 1–2），移动与导航页 0。reader 样例深色下的 `low` 读数是工具按白色背景估算的假象（实际画布 #121212）。2026-11-22 自查里「未验证：真实浏览器」的布局溢出一项，移动六页至此有了渲染证据；焦点环的像素、原生 dialog 焦点、读屏、200% 文字放大与真机仍未验证（该渲染器对 `:focus-visible` 统一报告 3px currentColor，规则在 CSSOM 中命中聚焦控件，2px accent 未能取证）。
 
 **遗留（需产品决策，未改）**：~~深色下强调色文字与论坛色分类 chip 的对比~~（已于 2026-11-26 落地，见下节）；thread 点赞钮仍用字体字形 ♡ / ♥（三宿主 reader 模板同款）；阅读器内点赞与 Load more 按钮高约 19–22px、更新横幅按钮 24px，低于 28px（属 reader 契约与宿主实现）。

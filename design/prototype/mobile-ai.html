@@ -44,7 +44,7 @@ function viewKey(){return state.view==='thread'?'thread:'+state.topic:state.view
 function savePlace(){state.positions[viewKey()]=$('content').scrollTop;persist();}
 function action(name,label,extra='',className=''){return `<button type="button" class="${className}" data-action="${name}" ${extra}>${label}</button>`;}
 function header(title,subtitle=''){
- const back=state.view==='browse'?'<a class="m-button" href="../index.html" aria-label="Back to prototype navigation">'+icon('back')+'</a>':action('back',state.view==='reply'?'Cancel':icon('back'),`aria-label="${state.view==='reply'?'Cancel and keep draft':'Back'}"`,'m-icon-button');
+ const back=state.view==='browse'?'<a class="m-button" href="browse.html" aria-label="Back to Browse">'+icon('back')+'</a>':action('back',state.view==='reply'?'Cancel':icon('back'),`aria-label="${state.view==='reply'?'Cancel and keep draft':'Back'}"`,'m-icon-button');
  $('head').innerHTML=`<div class="m-nav">${back}<span class="m-brand m-grow">Threadly</span>${action('theme',state.dark?'Light':'Dark','aria-label="Switch to '+(state.dark?'light':'dark')+' theme"')}${state.view==='browse'?action('account',icon('person'),`aria-label="${state.auth?'Account and sign out':'Sign in'}"`,'m-icon-button'):''}</div><h1 id="screenTitle" tabindex="-1">${title}</h1>${subtitle?`<p class="m-subtitle">${subtitle}</p>`:''}`;
 }
 function go(view,options={}){
