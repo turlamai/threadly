@@ -64,9 +64,15 @@
       (string-append (current-forum-base-url) s)))
 
 (define-rpc (health : String)
+  (domain:health))
+
+(define (domain:health)
   (format "Threadly ~a" app-version))
 
 (define-rpc (latest-list [page Int64] [fresh Bool] : (List (List String)))
+  (domain:latest-list page fresh))
+
+(define (domain:latest-list page fresh)
   (rows-or-notify
    (lambda ()
      (parameterize ([current-cache-ttl-seconds (if fresh 0 300)])
@@ -83,6 +89,9 @@
 ;; A category's topics; same row shape as latest-list so hosts render one
 ;; list model for both scopes.
 (define-rpc (category-topics-list [slug String] [id String] : (List (List String)))
+  (domain:category-topics-list slug id))
+
+(define (domain:category-topics-list slug id)
   (rows-or-notify
    (lambda ()
      (for/list ([t (in-list (fetch-category-topics slug (string->number id)))])
@@ -112,6 +121,9 @@
           (~a total))))
 
 (define-rpc (topic-open [id String] : (List (List String)))
+  (domain:topic-open id))
+
+(define (domain:topic-open id)
   (rows-or-notify
    (lambda ()
      (define-values (topic posts)
@@ -120,6 +132,9 @@
 
 ;; Every post of a thread, for the reader's "load all" bar.
 (define-rpc (topic-posts-all [id String] : (List (List String)))
+  (domain:topic-posts-all id))
+
+(define (domain:topic-posts-all id)
   (rows-or-notify
    (lambda ()
      (define-values (topic posts)
@@ -130,6 +145,9 @@
 ;; topic-open. Hosts loop until empty rows instead of pulling a whole
 ;; long thread in one blocking all-posts call.
 (define-rpc (topic-posts-page [id String] [loaded-count Int64] : (List (List String)))
+  (domain:topic-posts-page id loaded-count))
+
+(define (domain:topic-posts-page id loaded-count)
   (rows-or-notify
    (lambda ()
      (define-values (posts total)
@@ -137,6 +155,9 @@
      (post-rows posts total))))
 
 (define-rpc (search-list [q String] : (List (List String)))
+  (domain:search-list q))
+
+(define (domain:search-list q)
   (rows-or-notify
    (lambda ()
      (for/list ([r (in-list (fetch-search q))])
@@ -146,6 +167,9 @@
              (~a (search-result-posts-count r)))))))
 
 (define-rpc (categories-list : (List (List String)))
+  (domain:categories-list))
+
+(define (domain:categories-list)
   (rows-or-notify
    (lambda ()
      (for/list ([c (in-list (fetch-categories))])
@@ -162,6 +186,9 @@
 ;; transfer on a backend worker thread and hosts poll update-state.
 
 (define-rpc (update-check : UpdateCheck)
+  (domain:update-check))
+
+(define (domain:update-check)
   (with-handlers
       ([exn:fail?
         (lambda (e)
@@ -200,12 +227,18 @@
 ;; Runs on a backend worker thread; the host follows progress via
 ;; update-state. Never raises: failures surface through the state's phase.
 (define-rpc (start-download : Void)
+  (domain:start-download))
+
+(define (domain:start-download)
   (with-handlers
       ([exn:fail? (lambda (e) (upd:set-update-error! (exn-message e)))])
     (upd:start-download! (data-dir)))
   (void))
 
 (define-rpc (update-state : UpdateState)
+  (domain:update-state))
+
+(define (domain:update-state)
   (define s (upd:update-state-snapshot))
   (UpdateState
    (hash-ref s 'phase "idle")
@@ -215,6 +248,9 @@
    (nullable (hash-ref s 'availableVersion #f))))
 
 (define-rpc (open-releases : Void)
+  (domain:open-releases))
+
+(define (domain:open-releases)
   (open-url upd:releases-page)
   (void))
 
@@ -227,6 +263,9 @@
 ;; forum shows what this user can see.
 
 (define-rpc (auth-begin : String)
+  (domain:auth-begin))
+
+(define (domain:auth-begin)
   (with-handlers
       ([exn:fail?
         (lambda (e)
@@ -237,6 +276,9 @@
     url))
 
 (define-rpc (auth-complete [code String] : String)
+  (domain:auth-complete code))
+
+(define (domain:auth-complete code)
   (with-handlers
       ([exn:fail?
         (lambda (e)
@@ -250,10 +292,16 @@
     username))
 
 (define-rpc (auth-status : AuthStatus)
+  (domain:auth-status))
+
+(define (domain:auth-status)
   (AuthStatus (if (authn:auth-signed-in?) "in" "out")
               (or (authn:auth-username) "")))
 
 (define-rpc (auth-sign-out : Void)
+  (domain:auth-sign-out))
+
+(define (domain:auth-sign-out)
   (authn:auth-sign-out)
   (void))
 
@@ -266,6 +314,9 @@
 ;; codegen names its call-result local after nothing in particular but
 ;; collides with argument names (rivet codegen issue, filed upstream).
 (define-rpc (post-create [topic-id String] [body String] : (List (List String)))
+  (domain:post-create topic-id body))
+
+(define (domain:post-create topic-id body)
   (with-handlers
       ([exn:fail?
         (lambda (e)
@@ -277,6 +328,9 @@
 
 ;; Like a post (needs read|write scope).
 (define-rpc (like-post [post-id String] : Bool)
+  (domain:like-post post-id))
+
+(define (domain:like-post post-id)
   (with-handlers
       ([exn:fail?
         (lambda (e)
@@ -288,6 +342,9 @@
 ;; direction, wired to a second click on a liked post. Returns #t on
 ;; success so hosts can tell it apart from the failure #f.
 (define-rpc (unlike-post [post-id String] : Bool)
+  (domain:unlike-post post-id))
+
+(define (domain:unlike-post post-id)
   (with-handlers
       ([exn:fail?
         (lambda (e)
@@ -299,6 +356,9 @@
 ;; Marks all notifications read — hosts call it after listing the
 ;; Notifications scope (the forum's own mark-on-view behavior).
 (define-rpc (notifications-mark-read : Void)
+  (domain:notifications-mark-read))
+
+(define (domain:notifications-mark-read)
   (with-handlers
       ([exn:fail?
         (lambda (e)
@@ -311,12 +371,18 @@
 ;; Whether an OpenAI-compatible endpoint is configured. Hosts use it to
 ;; gate tooltips; the AI RPCs work regardless and raise useful errors.
 (define-rpc (ai-status : Bool)
+  (domain:ai-status))
+
+(define (domain:ai-status)
   (ai-configured?))
 
 ;; Both AI RPCs are long calls (tens of seconds): the engine thread
 ;; blocks on the LLM while the backend keeps serving everything else.
 ;; Failures surface as a notify + empty string.
 (define-rpc (ai-summarize [topic-id String] : String)
+  (domain:ai-summarize topic-id))
+
+(define (domain:ai-summarize topic-id)
   (with-handlers
       ([exn:fail?
         (lambda (e)
@@ -325,6 +391,9 @@
     (ai-summarize-topic (string->number topic-id))))
 
 (define-rpc (ai-translate [topic-id String] : String)
+  (domain:ai-translate topic-id))
+
+(define (domain:ai-translate topic-id)
   (with-handlers
       ([exn:fail?
         (lambda (e)
@@ -333,6 +402,9 @@
     (ai-translate-topic (string->number topic-id))))
 
 (define-rpc (notifications-list : (List (List String)))
+  (domain:notifications-list))
+
+(define (domain:notifications-list)
   (rows-or-notify
    (lambda ()
      (for/list ([n (in-list (fetch-notifications))])
