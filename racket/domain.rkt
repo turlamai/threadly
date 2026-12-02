@@ -49,6 +49,7 @@
          domain:auth-begin
          domain:auth-complete
          domain:auth-status
+         domain:auth-status-json
          domain:auth-sign-out
          domain:post-create
          domain:like-post
@@ -269,6 +270,12 @@
       (lambda () (display username))
       #:exists 'replace)
     username))
+
+;; Web carrier receives only account state, never authentication keys.
+(define (domain:auth-status-json)
+  (define signed-in? (authn:auth-signed-in?))
+  (hasheq 'status (if signed-in? "in" "out")
+          'username (if signed-in? (or (authn:auth-username) "") "")))
 
 (define (domain:auth-status)
   (AuthStatus (if (authn:auth-signed-in?) "in" "out")
