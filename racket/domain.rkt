@@ -28,13 +28,20 @@
          "core/discourse.rkt"
          "core/paths.rkt"
          "ai.rkt"
-         "schema.rkt"
          "version.rkt"
          (prefix-in upd: "update.rkt")
          (prefix-in authn: "auth.rkt")
          (prefix-in d: "core/discourse.rkt"))
 
-(provide current-domain-event-sink app-version avatar-url domain:health
+(struct update-check-result (status error current-version available-version build published-at installer size-bytes) #:transparent)
+(struct update-state-result (phase percent message downloaded-path available-version) #:transparent)
+(struct auth-status-result (status username) #:transparent)
+(define (nullable value) (if value value (void)))
+
+(provide (struct-out update-check-result)
+         (struct-out update-state-result)
+         (struct-out auth-status-result)
+         current-domain-event-sink app-version avatar-url domain:health
          domain:latest-list
          domain:category-topics-list
          domain:topic-open
@@ -179,7 +186,7 @@
 ;; ---- updates ---------------------------------------------------------------------------
 ;; Family pattern (the full contract is racket/update.rkt's module header): this
 ;; backend verifies and downloads the signed artifact; hosts own installation
-;; and the silent 4-hour throttle. update-check returns a typed UpdateCheck
+;; and the silent 4-hour throttle. update-check returns a typed update-check-result
 ;; record so hosts never parse localized strings; start-download runs the
 ;; transfer on a backend worker thread and hosts poll update-state.
 
@@ -187,7 +194,7 @@
   (with-handlers
       ([exn:fail?
         (lambda (e)
-          (UpdateCheck "error" (nullable (exn-message e)) app-version
+          (update-check-result "error" (nullable (exn-message e)) app-version
                        (void) (void) (void) (void) (void)))])
     (define result (upd:update-check-result app-version))
     (match result
@@ -201,22 +208,22 @@
        ;; wire for the hosts that do subscribe — removal would be a
        ;; backend contract change for no consumer gain.
        (publish-domain-event! 'update-available version)
-       (UpdateCheck
+       (update-check-result
         "available" (void) app-version (nullable version)
         (nullable (and candidate (hash-ref candidate 'build #f)))
         (nullable (and candidate (hash-ref candidate 'published-at #f)))
         (nullable (and artifact (format "~a" (hash-ref artifact 'installer "zip"))))
         (nullable (and artifact (hash-ref artifact 'size #f))))]
       [(list 'up-to-date)
-       (UpdateCheck "up-to-date" (void) app-version
+       (update-check-result "up-to-date" (void) app-version
                     (void) (void) (void) (void) (void))]
       [(list 'unavailable reason)
-       (UpdateCheck "error" (nullable reason) app-version
+       (update-check-result "error" (nullable reason) app-version
                     (void) (void) (void) (void) (void))]
       [(list 'failed reason)
-       (UpdateCheck "error" (nullable reason) app-version
+       (update-check-result "error" (nullable reason) app-version
                     (void) (void) (void) (void) (void))]
-      [_ (UpdateCheck "error" (nullable "unknown") app-version
+      [_ (update-check-result "error" (nullable "unknown") app-version
                       (void) (void) (void) (void) (void))])))
 
 ;; Runs on a backend worker thread; the host follows progress via
@@ -229,7 +236,7 @@
 
 (define (domain:update-state)
   (define s (upd:update-state-snapshot))
-  (UpdateState
+  (update-state-result
    (hash-ref s 'phase "idle")
    (hash-ref s 'percent 0)
    (nullable (hash-ref s 'message #f))
@@ -278,7 +285,7 @@
           'username (if signed-in? (or (authn:auth-username) "") "")))
 
 (define (domain:auth-status)
-  (AuthStatus (if (authn:auth-signed-in?) "in" "out")
+  (auth-status-result (if (authn:auth-signed-in?) "in" "out")
               (or (authn:auth-username) "")))
 
 (define (domain:auth-sign-out)
