@@ -23,6 +23,8 @@
    (call-domain domain:topic-posts-page id loadedCount)]
   [(POST "api/topics/search" #:returns GValue)
    (search [q GString]) (call-domain domain:search-list q)]
+  [(POST "api/account/status" #:returns GValue)
+   (accountStatus) (call-domain domain:auth-status-json)]
   [(POST "api/categories" #:returns GValue)
    (categories) (call-domain domain:categories-list)])
 (define-runtime-path public-dir "web")
