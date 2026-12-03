@@ -45,7 +45,15 @@
 
 (define-rpc (update-check : UpdateCheck)
   (parameterize ([current-domain-event-sink relay-event])
-    (domain:update-check)))
+    (let ([r (domain:update-check)])
+      (UpdateCheck (update-check-result-status r)
+                 (update-check-result-error r)
+                 (update-check-result-current-version r)
+                 (update-check-result-available-version r)
+                 (update-check-result-build r)
+                 (update-check-result-published-at r)
+                 (update-check-result-installer r)
+                 (update-check-result-size-bytes r)))))
 
 (define-rpc (start-download : Void)
   (parameterize ([current-domain-event-sink relay-event])
@@ -53,7 +61,12 @@
 
 (define-rpc (update-state : UpdateState)
   (parameterize ([current-domain-event-sink relay-event])
-    (domain:update-state)))
+    (let ([r (domain:update-state)])
+      (UpdateState (update-state-result-phase r)
+                 (update-state-result-percent r)
+                 (update-state-result-message r)
+                 (update-state-result-downloaded-path r)
+                 (update-state-result-available-version r)))))
 
 (define-rpc (open-releases : Void)
   (parameterize ([current-domain-event-sink relay-event])
@@ -69,7 +82,9 @@
 
 (define-rpc (auth-status : AuthStatus)
   (parameterize ([current-domain-event-sink relay-event])
-    (domain:auth-status)))
+    (let ([r (domain:auth-status)])
+      (AuthStatus (auth-status-result-status r)
+                 (auth-status-result-username r)))))
 
 (define-rpc (auth-sign-out : Void)
   (parameterize ([current-domain-event-sink relay-event])
