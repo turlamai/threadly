@@ -14,3 +14,4 @@
 (define pkg-desc "Threadly Racket engine: Discourse client core, RVT1 backend and updater")
 (define version "0.15.0")
 (define pkg-authors '("turlamai"))
+(define license 'AGPL-3.0)
