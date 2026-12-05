@@ -41,6 +41,11 @@ jobs:
         with:
           version: stable
           distribution: full
+      - name: Verify standalone reader before desktop frameworks
+        shell: bash
+        run: |
+          raco make racket/reader-domain.rkt
+          raco test tests/reader-domain-test.rkt
       - name: Checkout Rivet (sibling)
         uses: actions/checkout@v4
         with:
