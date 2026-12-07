@@ -1,0 +1,75 @@
+#lang racket/base
+;; Test the actual Glaze server and generated client without a GUI,
+;; live forum requests, real credentials or an installed product.
+(require rackunit json net/http-client racket/file racket/port racket/string
+         glaze/server "../host/main.rkt"
+         "../racket/core/paths.rkt" "../racket/core/cache.rkt")
+
+(module+ test
+  (define root (make-temporary-file "threadly-http-~a" 'directory))
+  (define token "threadly-local-test-token")
+  (define base "https://racket.discourse.group")
+  (define topic
+    (hasheq 'id 42 'title "Offline reader" 'slug "offline-reader"
+            'category_id 7 'posts_count 1 'last_posted_at 'null))
+  (define (start)
+    (let loop ([attempt 0])
+      (with-handlers ([exn:fail:network?
+                       (lambda (e) (if (< attempt 40) (loop (add1 attempt)) (raise e)))])
+        (start-server #:port (+ 20000 (random 45000))
+                      #:public-dir root #:api api #:events event-bus #:api-token token))))
+  (dynamic-wind
+    void
+    (lambda ()
+      (parameterize ([current-data-dir root])
+        (cache-store! (string-append base "/latest.json?page=0")
+                      (hasheq 'topic_list (hasheq 'topics (list topic))))
+        (cache-store! (string-append base "/t/42.json")
+                      (hash-set topic 'post_stream
+                                (hasheq 'posts
+                                        (list (hasheq 'id 123 'username "fixture"
+                                                      'cooked "<p>Offline</p>"
+                                                      'post_number 1))
+                                        'stream '(123))))
+        (define-values (port shutdown) (start))
+        (define (call method path [data #f] #:authorized? [authorized? #t])
+          (define headers
+            (append (if authorized? (list (string-append "X-Glaze-Token: " token)) '())
+                    (if data '("Content-Type: application/json") '())))
+          (define-values (status _headers in)
+            (if data
+                (http-sendrecv "127.0.0.1" path #:port port #:method method
+                               #:data (jsexpr->string data) #:headers headers)
+                (http-sendrecv "127.0.0.1" path #:port port #:method method #:headers headers)))
+          (define body (dynamic-wind void (lambda () (port->string in)) (lambda () (close-input-port in))))
+          (values (bytes->string/utf-8 status) body))
+        (define (ok? status) (string-contains? status " 200 "))
+        (dynamic-wind
+          void
+          (lambda ()
+            (define-values (client-status client) (call "GET" "/glaze/api.js" #:authorized? #f))
+            (check-true (ok? client-status))
+            (for ([name '("readerLatest" "readerCategory" "readerOpen" "readerPage" "readerSearch" "readerCategories")])
+              (check-true (string-contains? client name)))
+            (define-values (denied _) (call "GET" "/api/health" #:authorized? #f))
+            (check-false (ok? denied))
+            (define-values (health-status health) (call "GET" "/api/health"))
+            (check-true (ok? health-status))
+            (check-equal? (hash-ref (string->jsexpr health) 'carrier) "glaze")
+            (define-values (latest-status latest)
+              (call "POST" "/api/reader/latest" (hasheq 'page 0 'fresh #f)))
+            (check-true (ok? latest-status))
+            (check-equal? (hash-ref (car (string->jsexpr latest)) 'id) "42")
+            (define-values (open-status opened)
+              (call "POST" "/api/reader/open" (hasheq 'id "42")))
+            (check-true (ok? open-status))
+            (check-equal? (hash-ref (string->jsexpr opened) 'totalPosts) 1)
+            (define-values (page-status page)
+              (call "POST" "/api/reader/page" (hasheq 'id "42" 'loadedCount 1)))
+            (check-true (ok? page-status))
+            (check-equal? (hash-ref (string->jsexpr page) 'posts) '())
+            (define-values (bad-status _bad)
+              (call "POST" "/api/reader/latest" (hasheq 'page "bad" 'fresh #f)))
+            (check-false (ok? bad-status)))
+          shutdown)))
+    (lambda () (delete-directory/files root))))
