@@ -70,6 +70,9 @@ jobs:
       - name: Compile replacement Glaze host
         shell: bash
         run: raco make host/main.rkt
+      - name: Verify Glaze HTTP contract (offline)
+        shell: bash
+        run: raco test tests/glaze-http-test.rkt
       - name: Run tests
         run: raco test tests/
         shell: bash
