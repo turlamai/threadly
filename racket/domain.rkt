@@ -27,6 +27,7 @@
          "core/cache.rkt"
          "core/discourse.rkt"
          "core/paths.rkt"
+         "account-domain.rkt"
          "ai.rkt"
          "version.rkt"
          (prefix-in upd: "update.rkt")
@@ -279,10 +280,7 @@
     username))
 
 ;; Web carrier receives only account state, never authentication keys.
-(define (domain:auth-status-json)
-  (define signed-in? (authn:auth-signed-in?))
-  (hasheq 'status (if signed-in? "in" "out")
-          'username (if signed-in? (or (authn:auth-username) "") "")))
+(define domain:auth-status-json account-status-json)
 
 (define (domain:auth-status)
   (auth-status-result (if (authn:auth-signed-in?) "in" "out")
