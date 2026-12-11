@@ -2,7 +2,7 @@
 ;; First Glaze carrier: direct reading/search API; no RVT1 transport.
 (require glaze/app glaze/api glaze/api-macros glaze/types glaze/events
          racket/runtime-path "../racket/version.rkt" "../racket/account-domain.rkt"
-         "../racket/core/paths.rkt" "../racket/reader-domain.rkt")
+         "../racket/core/paths.rkt" "../racket/reader-domain.rkt" "../racket/reading-state.rkt")
 (provide api event-bus)
 (define event-bus (make-event-bus))
 (define-api-routes api
@@ -20,6 +20,11 @@
    (readerSearch [q GString]) (reader-search q)]
   [(POST "api/reader/categories" #:returns GValue)
    (readerCategories) (reader-categories)]
+  [(POST "api/reader/state" #:returns GValue)
+   (readerState) (reading-state-snapshot)]
+  [(POST "api/reader/position" #:returns GValue)
+   (readerPosition [id GString] [scroll GInt64] [reached GInt64])
+   (reading-state-save! id scroll reached)]
   [(POST "api/account/status" #:returns GValue)
    (accountStatus) (account-status-json)])
 (define-runtime-path public-dir "web")

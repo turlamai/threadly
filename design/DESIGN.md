@@ -210,6 +210,14 @@ an inert parse and element/attribute allowlist; arbitrary remote images,
 navigation inside the privileged WebView, executable markup and embedded frames
 are not permitted. Same-forum images and topic links are supported; external
 links are displayed for manual copy until the safe native opener is qualified.
-Account writing, notifications, AI, durable reading state across random-port HTTP sessions, full position restoration across unloaded
+Account writing, notifications, AI, full position restoration across unloaded
 pages, native screenshot/interaction qualification and release replacement
 remain tracked by #24. The native mobile roadmap is unchanged.
+
+Reading progress uses a versioned, atomically replaced local JSON document under
+`THREADLY_DATA_DIR`, independent of WebView origin and HTTP port. It stores only
+topic ID, scroll offset and deepest post number. Deepest progress is monotonic;
+scroll position can move backward. Writes are debounced and serialized in the
+frontend; the backend serializes updates. Corrupt documents are preserved, not
+silently reset. This preview does not import legacy native host read-state files
+or guarantee a pending debounced write survives abrupt process termination.

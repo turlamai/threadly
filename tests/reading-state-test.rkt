@@ -1,0 +1,30 @@
+#lang racket/base
+(require rackunit racket/file "../racket/reading-state.rkt" "../racket/core/paths.rkt")
+(module+ test
+  (define root (make-temporary-file "threadly-reading-state-~a" 'directory))
+  (dynamic-wind
+   void
+   (lambda ()
+     (parameterize ([current-data-dir root])
+       (check-equal? (reading-state-snapshot) (hasheq))
+       (check-equal? (reading-state-save! "42" 500 7) (hasheq 'scroll 500 'reached 7))
+       (check-equal? (reading-state-save! "42" 0 2) (hasheq 'scroll 0 'reached 7))
+       (reading-state-save! "43" 250 3)
+       (check-equal? (reading-state-snapshot)
+                     (hasheq '|42| (hasheq 'scroll 0 'reached 7)
+                             '|43| (hasheq 'scroll 250 'reached 3)))
+       (for ([id '("../auth" "0" "01" "42/7" "")])
+         (check-exn exn:fail? (lambda () (reading-state-save! id 0 1))))
+       (check-exn exn:fail? (lambda () (reading-state-save! "42" -1 1)))
+       (check-exn exn:fail? (lambda () (reading-state-save! "42" 0 1000000001)))
+       ;; Concurrent updates to distinct topics cannot lose one another.
+       (define workers (for/list ([i (in-range 100 110)])
+                         (thread (lambda () (reading-state-save! (number->string i) i 1)))))
+       (for-each thread-wait workers)
+       (check-equal? (hash-count (reading-state-snapshot)) 12)
+       (define path (build-path root "reader-state-v1.json"))
+       (call-with-output-file path (lambda (out) (display "{broken" out)) #:exists 'truncate)
+       (check-exn exn:fail? reading-state-snapshot)
+       (check-exn exn:fail? (lambda () (reading-state-save! "42" 20 3)))
+       (check-equal? (file->string path) "{broken")))
+   (lambda () (delete-directory/files root))))

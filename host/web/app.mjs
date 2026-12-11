@@ -16,8 +16,29 @@ function button(label, fn, cls = "btn") {
 function note(message) { status.textContent = message; }
 const listEpoch = requestEpoch(), threadEpoch = requestEpoch();
 let scope = {kind:"latest"}, current = null, categories = new Map(), rows = [], latestPage = 0;
-let reading = {};
-try { reading = JSON.parse(localStorage.getItem("threadly.reader.v1") || "{}") || {}; } catch {}
+let reading = Object.create(null);
+let stateReady = false;
+let pendingPositions = new Map(), saveTimer = null, saving = false;
+function scheduleSave() {
+  if (!stateReady || saveTimer !== null) return;
+  saveTimer = setTimeout(() => { saveTimer = null; void flushPositions(); }, 250);
+}
+async function flushPositions() {
+  if (!stateReady || saving) return;
+  saving = true;
+  try {
+    for (const [id, position] of [...pendingPositions]) {
+      try {
+        await api("readerPosition",{id,...position});
+        if (pendingPositions.get(id) === position) pendingPositions.delete(id);
+      } catch {
+        note("Reading position could not be saved. It will be retried after the next reading interaction.");
+        return;
+      }
+    }
+  } finally { saving = false; }
+  if (pendingPositions.size) scheduleSave();
+}
 function remember() {
   if (!current?.ready) return;
   const posts = [...view.querySelectorAll(".post")];
@@ -25,8 +46,12 @@ function remember() {
   const visible = posts.filter(p => p.getBoundingClientRect().top <= bottom);
   const reached = Number(visible.at(-1)?.dataset.number || 0);
   const old = reading[current.id] || {};
-  reading[current.id] = {scroll:view.scrollTop, reached:Math.max(old.reached || 0,reached)};
-  try { localStorage.setItem("threadly.reader.v1", JSON.stringify(reading)); } catch {}
+  const position = {scroll:Math.min(1000000000,Math.max(0,Math.round(view.scrollTop))), reached:Math.max(old.reached || 0,reached)};
+  if (old.scroll !== position.scroll || old.reached !== position.reached) {
+    reading[current.id] = position;
+    pendingPositions.set(current.id,position);
+  }
+  if (pendingPositions.size) scheduleSave();
 }
 function renderTopics() {
   list.replaceChildren();
@@ -201,6 +226,8 @@ async function openThread(id, title, targetPost = null) {
       const post = view.querySelector('[data-number="'+targetPost+'"]');
       if (post) post.scrollIntoView();
       else note("Target post is not loaded. Use Load more.");
+    } else if ((reading[id]?.reached || 0) > Number(ctx.posts.at(-1)?.postNumber || 0)) {
+      note("Saved reading position is beyond loaded posts. Use Load more to return to it.");
     } else note("Thread loaded.");
     updateJump();
   } catch {
@@ -226,6 +253,10 @@ document.body.classList.toggle("dark",media.matches);
 $("theme").addEventListener("click",() => document.body.classList.toggle("dark"));
 async function start() {
   if (!window.glaze?.api) { note("Glaze bridge unavailable."); return; }
+  try {
+    reading = Object.assign(Object.create(null),await api("readerState"));
+    stateReady = true;
+  } catch { note("Reading history unavailable; browsing still works."); }
   loadList(scope);
   try {
     const cats = await api("readerCategories");
