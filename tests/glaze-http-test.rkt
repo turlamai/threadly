@@ -1,9 +1,11 @@
 #lang racket/base
 ;; Test the actual Glaze server and generated client without a GUI,
 ;; live forum requests, real credentials or an installed product.
-(require rackunit json net/http-client racket/file racket/port racket/string
+(require rackunit json net/http-client racket/file racket/port racket/string racket/runtime-path
          glaze/server "../host/main.rkt"
          "../racket/core/paths.rkt" "../racket/core/cache.rkt")
+
+(define-runtime-path web-root "../host/web")
 
 (module+ test
   (define root (make-temporary-file "threadly-http-~a" 'directory))
@@ -17,7 +19,7 @@
       (with-handlers ([exn:fail:network?
                        (lambda (e) (if (< attempt 40) (loop (add1 attempt)) (raise e)))])
         (start-server #:port (+ 20000 (random 45000))
-                      #:public-dir root #:api api #:events event-bus #:api-token token))))
+                      #:public-dir web-root #:api api #:events event-bus #:api-token token))))
   (dynamic-wind
     void
     (lambda ()
@@ -47,6 +49,13 @@
         (dynamic-wind
           void
           (lambda ()
+            (define-values (index-status index-body) (call "GET" "/" #:authorized? #f))
+            (check-true (ok? index-status))
+            (check-true (string-contains? index-body "Content-Security-Policy"))
+            (check-true (string-contains? index-body "app.mjs"))
+            (define-values (app-status app-body) (call "GET" "/app.mjs" #:authorized? #f))
+            (check-true (ok? app-status))
+            (check-true (string-contains? app-body "readerOpen"))
             (define-values (client-status client) (call "GET" "/glaze/api.js" #:authorized? #f))
             (check-true (ok? client-status))
             (for ([name '("readerLatest" "readerCategory" "readerOpen" "readerPage" "readerSearch" "readerCategories" "accountStatus")])

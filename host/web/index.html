@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; connect-src 'self'; img-src https://racket.discourse.group; base-uri 'none'; form-action 'none'; object-src 'none'; frame-src 'none'">
+<meta name="referrer" content="no-referrer">
+<title>Threadly</title>
+<link rel="stylesheet" href="shared.css">
+<link rel="stylesheet" href="reader.css">
+<script defer src="/glaze/api.js"></script>
+<script type="module" src="app.mjs"></script>
+</head>
+<body>
+<div class="window" id="app">
+  <header class="titlebar"><span class="t">Threadly</span><span class="sp"></span>
+    <button class="toolbtn" id="refresh" type="button">Refresh</button>
+    <button class="toolbtn" id="theme" type="button" aria-label="Change theme">Theme</button>
+  </header>
+  <div class="body">
+    <aside class="sidebar" aria-label="Browse">
+      <form class="search" id="search-form">
+        <input id="query" type="search" placeholder="Search the archive" aria-label="Search the archive">
+        <button type="submit" aria-label="Search">Search</button>
+      </form>
+      <div class="sect">BROWSE</div>
+      <nav class="nav" id="categories"><button class="item active" id="latest" type="button">Latest</button></nav>
+      <div class="sect" id="scope">LATEST</div>
+      <div class="rows" id="topics" aria-live="polite"></div>
+      <div class="foot"><span class="u" id="account">Account status unavailable</span></div>
+    </aside>
+    <main class="main">
+      <div class="view" id="view" tabindex="0" aria-label="Thread reader">
+        <div class="placeholder"><h1>Select a topic</h1><p>Browse the forum or search the archive.</p></div>
+      </div>
+      <button class="jump" id="jump" type="button" hidden>Jump to bottom</button>
+    </main>
+  </div>
+  <footer class="statusbar"><span role="status" id="status">Starting reader…</span><span class="sp"></span><span>Threadly · migration preview</span></footer>
+</div>
+</body>
+</html>

@@ -52,6 +52,16 @@ jobs:
       - name: Compile Glaze host before installing Rivet
         shell: bash
         run: raco make host/main.rkt
+      - name: Set up Node for reader regression tests
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Verify Glaze reader frontend before installing Rivet
+        shell: bash
+        run: |
+          cmp design/prototype/shared.css host/web/shared.css
+          node --check host/web/app.mjs
+          node --test tests/reader-web.test.mjs
       - name: Verify Glaze HTTP contract before installing Rivet
         shell: bash
         run: raco test tests/glaze-http-test.rkt

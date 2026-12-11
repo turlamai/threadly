@@ -196,3 +196,20 @@
 - 行内文字链接的命中区不足 24px（上轮基线遗留，面广）：本轮未动，需逐页裁决是加内边距还是改成按钮。
 - 上文已记的尺度待办（圆角、字号、字重）不变，继续渐进对齐。
 - §10 核心屏打磨轮：每轮须 owner 裁决；本轮只有 agent 的测量与自评，不计入打磨轮次。
+
+
+## Desktop Glaze replacement slice (#24)
+
+The approved browse/thread prototypes remain the design source; this slice does
+not redesign them. The real native window omits the prototype's simulated OS
+traffic lights and outer demo canvas. `host/web/shared.css` is a byte-for-byte
+copy guarded by CI; reader-only rules adapt the existing thread prototype.
+The replacement is a read-only migration preview, not a release or complete
+six-screen implementation. Cooked HTML keeps its reading semantics only via
+an inert parse and element/attribute allowlist; arbitrary remote images,
+navigation inside the privileged WebView, executable markup and embedded frames
+are not permitted. Same-forum images and topic links are supported; external
+links are displayed for manual copy until the safe native opener is qualified.
+Account writing, notifications, AI, full position restoration across unloaded
+pages, native screenshot/interaction qualification and release replacement
+remain tracked by #24. The native mobile roadmap is unchanged.
