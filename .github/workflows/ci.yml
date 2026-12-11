@@ -45,7 +45,7 @@ jobs:
         shell: bash
         run: |
           raco make racket/reader-domain.rkt
-          raco test tests/reader-domain-test.rkt tests/reading-state-test.rkt
+          raco test tests/reader-domain-test.rkt tests/reading-state-test.rkt tests/draft-domain-test.rkt tests/http-test.rkt
       - name: Install Glaze for replacement host
         shell: bash
         run: raco pkg install --auto --no-docs --skip-installed 'https://github.com/turlamai/glaze.git#680ba4dd8ebe453c6852c7138505b747659f0146'

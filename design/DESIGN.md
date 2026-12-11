@@ -221,3 +221,16 @@ scroll position can move backward. Writes are debounced and serialized in the
 frontend; the backend serializes updates. Corrupt documents are preserved, not
 silently reset. This preview does not import legacy native host read-state files
 or guarantee a pending debounced write survives abrupt process termination.
+
+### Draft and account boundary (#24)
+
+The direct Glaze draft routes are a domain/API slice, not a visible reply
+composer. Local drafts are keyed by credential scope and topic; an opaque,
+process-local session token prevents a delayed save from crossing an observed
+account switch. Drafts never post to the forum; explicit empty text deletes
+that topic's draft. Cache v2 separates anonymous and authenticated responses;
+legacy URL-only cache files are intentionally not read. Signed GET redirects
+cannot forward credentials across origins. The existing documented suspension
+of user API key issuance is unchanged; live sign-in, reply and notifications
+remain unqualified. No compatibility migration of old draft/cache files is
+attempted in this slice.

@@ -103,6 +103,14 @@
         (let ([location (header-value headers "location")])
           (unless location
             (error 'http-get-bytes "redirect without Location from ~a" url))
+          ;; A signed GET must never send its credential to another
+          ;; origin (including an HTTPS downgrade). Fail closed.
+          (when (for/or ([h (in-list extra-headers)])
+                  (regexp-match? #px"(?i:^user-api-key:)" h))
+            (define-values (ssl-a host-a port-a _path-a) (split-url url))
+            (define-values (ssl-b host-b port-b _path-b) (split-url location))
+            (unless (and (equal? ssl-a ssl-b) (string-ci=? host-a host-b) (= port-a port-b))
+              (error 'http-get-bytes "credentialed cross-origin redirect refused")))
           (loop location (add1 hops)))
         (values code headers body))))
 

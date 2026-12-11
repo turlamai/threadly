@@ -2,7 +2,7 @@
 ;; First Glaze carrier: direct reading/search API; no RVT1 transport.
 (require glaze/app glaze/api glaze/api-macros glaze/types glaze/events
          racket/runtime-path "../racket/version.rkt" "../racket/account-domain.rkt"
-         "../racket/core/paths.rkt" "../racket/reader-domain.rkt" "../racket/reading-state.rkt")
+         "../racket/core/paths.rkt" "../racket/reader-domain.rkt" "../racket/reading-state.rkt" "../racket/draft-domain.rkt")
 (provide api event-bus)
 (define event-bus (make-event-bus))
 (define-api-routes api
@@ -25,6 +25,12 @@
   [(POST "api/reader/position" #:returns GValue)
    (readerPosition [id GString] [scroll GInt64] [reached GInt64])
    (reading-state-save! id scroll reached)]
+  [(POST "api/draft/session" #:returns GValue)
+   (draftSession) (draft-session-json)]
+  [(POST "api/draft/load" #:returns GValue)
+   (draftLoad [session GString] [id GString]) (draft-load session id)]
+  [(POST "api/draft/save" #:returns GValue)
+   (draftSave [session GString] [id GString] [body GString]) (draft-save! session id body)]
   [(POST "api/account/status" #:returns GValue)
    (accountStatus) (account-status-json)])
 (define-runtime-path public-dir "web")

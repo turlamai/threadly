@@ -21,14 +21,14 @@
     void
     (lambda ()
       (parameterize ([current-data-dir dir] [current-forum-base-url base])
-        (cache-store! (string-append base "/latest.json?page=0") listing)
-        (cache-store! (string-append base "/c/reading/7.json") listing)
-        (cache-store! (string-append base "/t/42.json")
+        (cache-store! (forum-cache-key (string-append base "/latest.json?page=0")) listing)
+        (cache-store! (forum-cache-key (string-append base "/c/reading/7.json")) listing)
+        (cache-store! (forum-cache-key (string-append base "/t/42.json"))
                       (hash-set topic 'post_stream
                                 (hasheq 'posts (list post) 'stream '(123))))
-        (cache-store! (string-append base "/search.json?q=fixture")
+        (cache-store! (forum-cache-key (string-append base "/search.json?q=fixture"))
                       (hasheq 'topics (list topic)))
-        (cache-store! (string-append base "/categories.json")
+        (cache-store! (forum-cache-key (string-append base "/categories.json"))
                       (hasheq 'category_list
                               (hasheq 'categories
                                       (list (hasheq 'id 7 'name "Reading"

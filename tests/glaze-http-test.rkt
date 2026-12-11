@@ -3,7 +3,8 @@
 ;; live forum requests, real credentials or an installed product.
 (require rackunit json net/http-client racket/file racket/port racket/string racket/runtime-path
          glaze/server "../host/main.rkt"
-         "../racket/core/paths.rkt" "../racket/core/cache.rkt")
+         "../racket/core/paths.rkt" "../racket/core/cache.rkt"
+         (only-in "../racket/core/discourse.rkt" forum-cache-key))
 
 (define-runtime-path web-root "../host/web")
 
@@ -24,9 +25,9 @@
     void
     (lambda ()
       (parameterize ([current-data-dir root])
-        (cache-store! (string-append base "/latest.json?page=0")
+        (cache-store! (forum-cache-key (string-append base "/latest.json?page=0"))
                       (hasheq 'topic_list (hasheq 'topics (list topic))))
-        (cache-store! (string-append base "/t/42.json")
+        (cache-store! (forum-cache-key (string-append base "/t/42.json"))
                       (hash-set topic 'post_stream
                                 (hasheq 'posts
                                         (list (hasheq 'id 123 'username "fixture"
@@ -58,7 +59,7 @@
             (check-true (string-contains? app-body "readerOpen"))
             (define-values (client-status client) (call "GET" "/glaze/api.js" #:authorized? #f))
             (check-true (ok? client-status))
-            (for ([name '("readerLatest" "readerCategory" "readerOpen" "readerPage" "readerSearch" "readerCategories" "readerState" "readerPosition" "accountStatus")])
+            (for ([name '("readerLatest" "readerCategory" "readerOpen" "readerPage" "readerSearch" "readerCategories" "readerState" "readerPosition" "accountStatus" "draftSession" "draftLoad" "draftSave")])
               (check-true (string-contains? client name)))
             (define-values (denied _) (call "GET" "/api/health" #:authorized? #f))
             (check-false (ok? denied))
@@ -69,6 +70,17 @@
               (call "POST" "/api/account/status" (hasheq)))
             (check-true (ok? account-status))
             (check-equal? (string->jsexpr account) (hasheq 'status "out" 'username ""))
+            (define-values (draft-status draft-session)
+              (call "POST" "/api/draft/session" (hasheq)))
+            (check-true (ok? draft-status))
+            (check-equal? (string->jsexpr draft-session) (hasheq 'status "out" 'session ""))
+            (define-values (draft-denied _draft-denied)
+              (call "POST" "/api/draft/save" (hasheq 'session "" 'id "42" 'body "fixture")
+                    #:authorized? #f))
+            (check-false (ok? draft-denied))
+            (define-values (draft-signed-out _draft-signed-out)
+              (call "POST" "/api/draft/save" (hasheq 'session "" 'id "42" 'body "fixture")))
+            (check-false (ok? draft-signed-out))
             (define-values (latest-status latest)
               (call "POST" "/api/reader/latest" (hasheq 'page 0 'fresh #f)))
             (check-true (ok? latest-status))

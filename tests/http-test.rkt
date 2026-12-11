@@ -119,3 +119,23 @@
       ;; already-closed listener when the test failed early.
       (with-handlers ([exn:fail? void]) (tcp-close listener))
       (sync/timeout 1 (thread-dead-evt server)))))
+
+(test-case "signed GET refuses a cross-origin redirect without forwarding the key"
+  (define-values (listener port) (open-loopback-listener))
+  (define server
+    (thread
+     (lambda ()
+       (define-values (in out) (tcp-accept listener))
+       (read-request-headers in)
+       (fprintf out "HTTP/1.1 302 Found\r\nLocation: http://localhost:~a/other\r\nContent-Length: 0\r\nConnection: close\r\n\r\n" port)
+       (close-input-port in)
+       (close-output-port out))))
+  (dynamic-wind
+    void
+    (lambda ()
+      (check-exn #rx"credentialed cross-origin redirect refused"
+                 (lambda () (http-get-bytes (format "http://127.0.0.1:~a/start" port)
+                                            (list "User-Api-Key: fixture-only")))))
+    (lambda ()
+      (kill-thread server)
+      (tcp-close listener))))

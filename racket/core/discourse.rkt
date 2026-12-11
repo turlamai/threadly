@@ -5,7 +5,8 @@
 ;; fetching and tested against recorded fixtures, so tests and CI never
 ;; touch the network.
 
-(require json
+(require file/sha1
+         json
          net/uri-codec
          racket/format
          racket/list
@@ -21,6 +22,7 @@
          (struct-out forum-category)
          current-forum-base-url
          fetch-json-cached
+         forum-cache-key
          fetch-latest
          parse-latest
          fetch-topic
@@ -63,31 +65,40 @@
 ;; JSON GET through the disk cache: a fresh entry answers without the
 ;; network; a stale entry is refreshed, and still answers (with a log line)
 ;; when the forum cannot be reached.
+;; Version 2 deliberately ignores old URL-only cache entries: those may
+;; have been written using a different account. Capture the credential once
+;; for both cache namespace and request, even if sign-out races the request.
+(define (forum-cache-key url [key (auth:auth-api-key)])
+  (string-append "forum-v2:"
+                 (if key (string-append "account:" (sha1 (open-input-bytes (string->bytes/utf-8 key)))) "anonymous")
+                 ":" url))
+
 (define (fetch-json-cached path)
   (define url (string-append (current-forum-base-url) path))
-  (define-values (cached fresh?) (cache-lookup url))
+  (define key (auth:auth-api-key))
+  (define cache-key (forum-cache-key url key))
+  (define-values (cached fresh?) (cache-lookup cache-key))
   (if (and cached fresh?)
       cached
       (with-handlers
           ([exn:fail?
             (lambda (e)
-              (if cached
+              ;; Do not use stale authenticated content after a failed
+              ;; request: authorization may have changed on the forum.
+              (if (and cached (not key))
                   (begin
                     (log-error "threadly: forum unreachable, serving cached ~a" url)
                     cached)
                   (raise e)))])
-        (define doc (fetch-json url))
-        (cache-store! url doc)
+        (define doc (fetch-json url key))
+        (cache-store! cache-key doc)
         doc)))
 
-;; When signed in, every read carries the user's API key so the forum
-;; shows what *this* user can see (private categories included).
-(define (signed-request-headers)
-  (define key (auth:auth-api-key))
+(define (signed-request-headers key)
   (if key (list (string-append "User-Api-Key: " key)) (list)))
 
-(define (fetch-json url)
-  (define-values (code headers body) (http-get-bytes url (signed-request-headers)))
+(define (fetch-json url [key (auth:auth-api-key)])
+  (define-values (code headers body) (http-get-bytes url (signed-request-headers key)))
   (unless (= code 200)
     (error 'discourse "HTTP ~a for ~a~a"
            code url
