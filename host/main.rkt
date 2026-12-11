@@ -1,7 +1,10 @@
 #lang racket/base
 ;; First Glaze carrier: direct reading/search API; no RVT1 transport.
 (require glaze/app glaze/api glaze/api-macros glaze/types glaze/events
-         racket/runtime-path "../racket/version.rkt" "../racket/account-domain.rkt"
+         racket/runtime-path racket/file
+         (only-in glaze/webview/main webview-title webview-url webview-capture! webview-close)
+         (only-in "../racket/core/cache.rkt" cache-store!)
+         (only-in "../racket/core/discourse.rkt" forum-cache-key) "../racket/version.rkt" "../racket/account-domain.rkt"
          "../racket/core/paths.rkt" "../racket/reader-domain.rkt" "../racket/reading-state.rkt" "../racket/draft-domain.rkt")
 (provide api event-bus)
 (define event-bus (make-event-bus))
@@ -33,11 +36,69 @@
    (draftSave [session GString] [id GString] [body GString]) (draft-save! session id body)]
   [(POST "api/account/status" #:returns GValue)
    (accountStatus) (account-status-json)])
-(define-runtime-path public-dir "web")
-(module+ main
+(define-runtime-path source-public "public")
+(define (public-dir)
+  (define packaged-public (build-path (current-directory) "public"))
+  (cond
+    [(file-exists? (build-path source-public "index.html")) source-public]
+    [(file-exists? (build-path packaged-public "index.html")) packaged-public]
+    [else (error 'threadly "packaged frontend is missing")]))
+
+(define (launch #:on-ready [ready (lambda (_wv _url) (void))])
   (ensure-data-dir!)
   (define-values (_kind stop)
-    (run-app #:public-dir public-dir #:api api #:events event-bus
+    (run-app #:public-dir (public-dir) #:api api #:events event-bus
              #:transport 'http #:api-token #t #:app-id "threadly"
-             #:title "Threadly" #:width 1180 #:height 800))
+             #:current-version app-version
+             #:title "Threadly" #:width 1180 #:height 800 #:on-ready ready))
   (stop))
+
+;; Explicit acceptance mode uses the real packaged application with an
+;; isolated profile and fixtures; no account or live forum action.
+(define (verify-native!)
+  (define root (make-temporary-file "threadly-native-~a" 'directory))
+  (define verified? #f)
+  (define (ready wv url)
+    (dynamic-wind
+      void
+      (lambda ()
+        (define deadline (+ (current-inexact-milliseconds) 20000))
+        (define loaded?
+          (let loop ()
+            (cond
+              [(equal? (webview-title wv) "Threadly — Latest") #t]
+              [(>= (current-inexact-milliseconds) deadline) #f]
+              [else (sleep 0.1) (loop)])))
+        (when loaded?
+          (sleep 0.5)
+          (let ([shot (webview-capture! wv)])
+            (set! verified?
+                  (and (equal? (webview-url wv) url)
+                       shot (file-exists? shot) (> (file-size shot) 0)))
+            (when (and shot (file-exists? shot)) (delete-file shot)))))
+      (lambda () (webview-close wv))))
+  (dynamic-wind
+    void
+    (lambda ()
+      (parameterize ([current-data-dir root])
+        (define base "https://racket.discourse.group")
+        (define topic
+          (hasheq 'id 42 'title "Offline acceptance fixture" 'slug "fixture"
+                  'category_id 7 'posts_count 1 'last_posted_at 'null))
+        (cache-store! (forum-cache-key (string-append base "/latest.json?page=0"))
+                      (hasheq 'topic_list (hasheq 'topics (list topic))))
+        (cache-store! (forum-cache-key (string-append base "/categories.json"))
+                      (hasheq 'category_list
+                              (hasheq 'categories
+                                      (list (hasheq 'id 7 'name "Fixture"
+                                                    'slug "fixture" 'color "123456")))))
+        (launch #:on-ready ready)))
+    (lambda () (delete-directory/files root)))
+  (unless verified? (error 'threadly "native fixture reader acceptance failed"))
+  (displayln "Threadly native fixture reader: PASS"))
+
+(module+ main
+  (cond
+    [(equal? (vector->list (current-command-line-arguments)) '("--verify-native"))
+     (verify-native!)]
+    [else (launch)]))

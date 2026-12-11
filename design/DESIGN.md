@@ -202,7 +202,7 @@
 
 The approved browse/thread prototypes remain the design source; this slice does
 not redesign them. The real native window omits the prototype's simulated OS
-traffic lights and outer demo canvas. `host/web/shared.css` is a byte-for-byte
+traffic lights and outer demo canvas. `host/public/shared.css` is a byte-for-byte
 copy guarded by CI; reader-only rules adapt the existing thread prototype.
 The replacement is a read-only migration preview, not a release or complete
 six-screen implementation. Cooked HTML keeps its reading semantics only via
@@ -243,3 +243,6 @@ UI parity. Their design references above are historical, not active source paths
 Glaze is the single desktop implementation; the existing prototypes and reader
 contract remain authoritative. No UI redesign in this slice. Native mobile
 roadmap remains Swift/Kotlin. Production releases are blocked until acceptance.
+
+
+Packager contract: frontend assets live in `host/public/`, matching the pinned Glaze staging convention. Development packaging checks byte-identical assets; Linux additionally attempts an isolated packaged native launch with fixture data and screenshot capture. This gate is not evidence of complete reader interaction or macOS/Windows native acceptance.

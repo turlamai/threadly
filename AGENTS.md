@@ -30,7 +30,7 @@ prioritized removing the old carrier before completing the remaining UI.
   `racket/reading-state.rkt`, `racket/account-domain.rkt`,
   `racket/draft-domain.rkt`, `racket/auth.rkt`, `racket/ai.rkt`: standalone
   domain code; `racket/cli.rkt`: standalone CLI.
-- `host/main.rkt` owns typed Glaze routes; `host/web/` owns desktop UI.
+- `host/main.rkt` owns typed Glaze routes; `host/public/` owns desktop UI.
 - `design/prototype/`, `design/DESIGN.md`, `docs/reader-design.md`
   retain interaction and reading contracts. Historical host references describe
   previous releases only. Copy guard for shared CSS; no new visual language.
@@ -48,7 +48,7 @@ prioritized removing the old carrier before completing the remaining UI.
   development artifacts are installed/tested public releases.
 - Keep VERSION and racket/version.rkt aligned. Do not reset version or delete
   historic tags/releases until the separately authorized replacement release.
-- Pending: native launch/reader interaction, safe external opener, full
+- Pending: native launch/reader interaction (Linux packaged fixture gate added, not yet passed), safe external opener, full
   reading-position restoration, sign-in, composer/notifications/AI UI,
   package matrix and signed update qualification. Retired platform-specific
   implementation remains in Git history only.

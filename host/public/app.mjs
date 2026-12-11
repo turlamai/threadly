@@ -97,6 +97,7 @@ async function loadList(next, fresh = false, append = false) {
     rows = append ? rows.concat(result.filter(t => !ids.has(t.id))) : result;
     renderTopics();
     if (append && !result.length) list.lastElementChild?.matches("button.btn") && list.lastElementChild.remove();
+    if (next.kind === "latest" && rows.length && !current) document.title = "Threadly — Latest";
     note("Forum topics loaded.");
   } catch {
     if (!listEpoch.current(gen)) return;
@@ -221,6 +222,7 @@ async function openThread(id, title, targetPost = null) {
     for (const post of ctx.posts) reader.append(renderPost(post));
     ctx.more = elem("div","morebar"); reader.append(ctx.more); renderMore(ctx);
     view.replaceChildren(head,reader); ctx.ready = true;
+    document.title = "Threadly — " + opened.topic.title;
     view.scrollTop = reading[id]?.scroll || 0;
     if (targetPost) {
       const post = view.querySelector('[data-number="'+targetPost+'"]');

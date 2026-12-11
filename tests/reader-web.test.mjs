@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import {forumURL,topicTarget,imageURL,requestEpoch,stamp} from "../host/web/reader-core.mjs";
+import {forumURL,topicTarget,imageURL,requestEpoch,stamp} from "../host/public/reader-core.mjs";
 test("reject executable, local, credential-bearing and malformed URLs",()=>{
   for (const url of ["javascript:alert(1)","data:text/html,x","file:///tmp/a","http://user:pass@example.org","http://["])
     assert.equal(forumURL(url),null);

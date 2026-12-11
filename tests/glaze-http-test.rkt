@@ -6,7 +6,7 @@
          "../racket/core/paths.rkt" "../racket/core/cache.rkt"
          (only-in "../racket/core/discourse.rkt" forum-cache-key))
 
-(define-runtime-path web-root "../host/web")
+(define-runtime-path web-root "../host/public")
 
 (module+ test
   (define root (make-temporary-file "threadly-http-~a" 'directory))

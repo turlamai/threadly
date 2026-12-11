@@ -67,8 +67,8 @@ jobs:
       - name: Verify reader frontend
         shell: bash
         run: |
-          cmp design/prototype/shared.css host/web/shared.css
-          node --check host/web/app.mjs
+          cmp design/prototype/shared.css host/public/shared.css
+          node --check host/public/app.mjs
           node --test tests/reader-web.test.mjs
 
   glaze-package:
@@ -99,6 +99,22 @@ jobs:
           version="$(tr -d '[:space:]' < VERSION)"
           raco glaze build --entry host/main.rkt --name Threadly --version "$version" --identifier site.jrtx.threadly --out dist
           test -d dist
+          # The pinned packager explicitly stages public/ on all platforms.
+          for asset in index.html app.mjs reader-core.mjs reader.css shared.css; do
+            found="$(find dist -type f -path "*/public/$asset" -print -quit)"
+            test -n "$found" && cmp "host/public/$asset" "$found"
+          done
+      - name: Launch packaged Linux WebView with disposable offline fixture
+        if: runner.os == 'Linux'
+        shell: bash
+        run: |
+          set -euo pipefail
+          exe="$(find "$PWD/dist" -type f -name Threadly -executable -print -quit)"
+          test -n "$exe"
+          scratch="$(mktemp -d)"
+          trap 'rm -rf "$scratch"' EXIT
+          cd "$scratch"
+          timeout 90s xvfb-run -a "$exe" --verify-native
       - uses: actions/upload-artifact@v4
         with:
           name: threadly-glaze-development-${{ runner.os }}
