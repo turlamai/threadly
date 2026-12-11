@@ -21,7 +21,8 @@ try { reading = JSON.parse(localStorage.getItem("threadly.reader.v1") || "{}") |
 function remember() {
   if (!current?.ready) return;
   const posts = [...view.querySelectorAll(".post")];
-  const visible = posts.filter(p => p.offsetTop <= view.scrollTop + view.clientHeight);
+  const bottom = view.getBoundingClientRect().bottom;
+  const visible = posts.filter(p => p.getBoundingClientRect().top <= bottom);
   const reached = Number(visible.at(-1)?.dataset.number || 0);
   const old = reading[current.id] || {};
   reading[current.id] = {scroll:view.scrollTop, reached:Math.max(old.reached || 0,reached)};
@@ -52,6 +53,11 @@ function renderTopics() {
 async function loadList(next, fresh = false, append = false) {
   const gen = listEpoch.next();
   scope = next;
+  for (const item of $("categories").querySelectorAll("button")) {
+    const active = next.kind === "latest" ? item.id === "latest" : next.kind === "category" && item.dataset.id === next.id;
+    item.classList.toggle("active",active);
+    if (active) item.setAttribute("aria-current","true"); else item.removeAttribute("aria-current");
+  }
   $("scope").textContent = next.kind === "latest" ? "LATEST" : next.kind === "category" ? next.name : "SEARCH";
   if (!append) { latestPage = 0; rows = []; list.replaceChildren(elem("p","notice","Loading…")); }
   else list.lastElementChild.disabled = true;
@@ -225,7 +231,9 @@ async function start() {
     const cats = await api("readerCategories");
     for (const cat of cats) {
       categories.set(cat.id,cat);
-      $("categories").append(button(cat.name,() => loadList({kind:"category",...cat}),"item"));
+      const item = button(cat.name,() => loadList({kind:"category",...cat}),"item");
+      item.dataset.id = cat.id;
+      $("categories").append(item);
     }
     if (rows.length) renderTopics();
   } catch { note("Categories could not be loaded; Latest and search remain available."); }

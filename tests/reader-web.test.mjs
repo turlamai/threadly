@@ -12,6 +12,8 @@ test("only forum-origin images and topic routes are accepted",()=>{
   assert.equal(imageURL("http://racket.discourse.group/a.png"),null);
   assert.deepEqual(topicTarget("/t/hello/42/3"),{id:"42",post:3});
   assert.deepEqual(topicTarget("/t/42"),{id:"42",post:null});
+  assert.deepEqual(topicTarget("/t/42/3"),{id:"42",post:3});
+  assert.equal(imageURL(""),null);
   assert.equal(topicTarget("https://evil.test/t/hello/42"),null);
 });
 test("superseded requests cannot commit",()=>{

@@ -1,6 +1,7 @@
 // Pure helpers shared by the real renderer and offline tests.
 export const FORUM = "https://racket.discourse.group";
 export function forumURL(value) {
+  if (typeof value !== "string" || !value.trim()) return null;
   try {
     const url = new URL(value, FORUM + "/");
     if (!["https:", "http:"].includes(url.protocol) || url.username || url.password) return null;
@@ -10,7 +11,7 @@ export function forumURL(value) {
 export function topicTarget(value) {
   const url = forumURL(value);
   if (!url || url.origin !== FORUM) return null;
-  const match = url.pathname.match(/^\/t\/(?:[^/]+\/)?(\d+)(?:\/(\d+))?\/?$/);
+  const match = url.pathname.match(/^\/t\/(\d+)(?:\/(\d+))?\/?$/) || url.pathname.match(/^\/t\/[^/]+\/(\d+)(?:\/(\d+))?\/?$/);
   return match ? {id:match[1], post:match[2] ? Number(match[2]) : null} : null;
 }
 export function imageURL(value) {
