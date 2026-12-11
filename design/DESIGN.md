@@ -234,3 +234,12 @@ cannot forward credentials across origins. The existing documented suspension
 of user API key issuance is unchanged; live sign-in, reply and notifications
 remain unqualified. No compatibility migration of old draft/cache files is
 attempted in this slice.
+
+
+## 2026-12-11 desktop carrier cutover
+
+Owner priority: remove the retired desktop implementations before the rest of
+UI parity. Their design references above are historical, not active source paths.
+Glaze is the single desktop implementation; the existing prototypes and reader
+contract remain authoritative. No UI redesign in this slice. Native mobile
+roadmap remains Swift/Kotlin. Production releases are blocked until acceptance.

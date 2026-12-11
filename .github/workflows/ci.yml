@@ -6,18 +6,14 @@ on:
   pull_request:
 
 concurrency:
-  # GitHub retains only one pending run per concurrency group. Main runs
-  # must have unique groups so a later push cannot silently drop a queued
-  # required quality gate; superseded revisions of the same PR may cancel.
   group: ${{ github.workflow }}-${{ github.event_name }}-${{ github.event.pull_request.number || github.run_id }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
+permissions:
+  contents: read
+
 env:
-  # Single source of truth for the rivet pin (same value as release.yml);
-  # every rivet checkout below references this so a bump is one edit.
-  # This pin sits past v0.14.0, the first rivet release containing the
-  # branded installer experience this pin was cut for.
-  RIVET_PIN: 0db8b76396f70dde6d0a9c7935a0bd91d8c066f3
+  GLAZE_PIN: 680ba4dd8ebe453c6852c7138505b747659f0146
 
 jobs:
   backend:
@@ -29,173 +25,82 @@ jobs:
         os: [ubuntu-latest, macos-latest, windows-latest]
     steps:
       - uses: actions/checkout@v4
-      - name: Version preflight (VERSION == rivet.rktd == racket/version.rkt)
-        run: bash scripts/check-release-version.sh
-        shell: bash
-      - name: Reject an untrusted release signing key (offline)
-        if: matrix.os == 'ubuntu-latest'
-        shell: bash
-        run: bash scripts/test-release-signing.sh
-      - name: Install Racket (CS)
-        uses: Bogdanp/setup-racket@v1.15
+      - uses: Bogdanp/setup-racket@v1.15
         with:
           version: stable
           distribution: full
-      - name: Verify standalone reader before desktop frameworks
+      - name: Version preflight
+        shell: bash
+        run: bash scripts/check-release-version.sh
+      - name: Reject untrusted release signing key
+        if: matrix.os == 'ubuntu-latest'
+        shell: bash
+        run: bash scripts/test-release-signing.sh
+      - name: Standalone engine and CLI (no desktop framework)
+        shell: bash
+        env:
+          THREADLY_DATA_DIR: ${{ runner.temp }}/threadly-cli-smoke
+        run: |
+          raco make racket/core/*.rkt racket/cli.rkt racket/reader-domain.rkt racket/draft-domain.rkt
+          raco test tests/ai-test.rkt tests/auth-test.rkt tests/cache-test.rkt tests/discourse-test.rkt tests/draft-domain-test.rkt tests/http-test.rkt tests/reader-domain-test.rkt tests/reading-state-test.rkt tests/write-test.rkt
+          racket racket/cli.rkt version
+          racket racket/cli.rkt doctor
+          racket racket/cli.rkt bad-command 2>/dev/null && exit 1 || test $? -eq 2
+          racket racket/cli.rkt update-check 2>/dev/null && exit 1 || test $? -eq 2
+      - name: Install Glaze
+        shell: bash
+        run: raco pkg install --auto --no-docs --skip-installed "https://github.com/turlamai/glaze.git#$GLAZE_PIN"
+      - name: Reject retired framework dependency
         shell: bash
         run: |
-          raco make racket/reader-domain.rkt
-          raco test tests/reader-domain-test.rkt tests/reading-state-test.rkt tests/draft-domain-test.rkt tests/http-test.rkt
-      - name: Install Glaze for replacement host
+          racket -e '(when (with-handlers ([exn:fail? (lambda (_) #f)]) (collection-path "rivet")) (error (quote CI) "retired framework installed"))'
+          test ! -d macos-host && test ! -d windows && test ! -d linux
+          test ! -f rivet.rktd && test ! -f racket/backend.rkt
+      - name: Compile Glaze host and verify HTTP contract
         shell: bash
-        run: raco pkg install --auto --no-docs --skip-installed 'https://github.com/turlamai/glaze.git#680ba4dd8ebe453c6852c7138505b747659f0146'
-      - name: Compile Glaze host before installing Rivet
-        shell: bash
-        run: raco make host/main.rkt
-      - name: Set up Node for reader regression tests
-        uses: actions/setup-node@v4
+        run: |
+          raco make host/main.rkt
+          raco test tests/glaze-http-test.rkt
+      - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - name: Verify Glaze reader frontend before installing Rivet
+      - name: Verify reader frontend
         shell: bash
         run: |
           cmp design/prototype/shared.css host/web/shared.css
           node --check host/web/app.mjs
           node --test tests/reader-web.test.mjs
-      - name: Verify Glaze HTTP contract before installing Rivet
-        shell: bash
-        run: raco test tests/glaze-http-test.rkt
-      - name: Checkout Rivet (sibling)
-        uses: actions/checkout@v4
-        with:
-          repository: turlamai/rivet
-          ref: ${{ env.RIVET_PIN }}
-          path: rivet
-      - name: Link Rivet
-        run: raco pkg install --auto --no-docs --link "$GITHUB_WORKSPACE/rivet"
-        shell: bash
-      # rivet/distribution (the update engine) and the tests' crypto
-      # factories need the crypto package; --auto pulls it for the rivet
-      # link, this keeps the direct dependency explicit.
-      - name: Install crypto (rivet/distribution dependency)
-        run: raco pkg install --auto --no-docs crypto
-        shell: bash
-      - name: Compile backend
-        run: raco make racket/core/*.rkt racket/backend.rkt racket/cli.rkt
-        shell: bash
-      - name: Run tests
-        run: raco test tests/
-        shell: bash
-      - name: CLI smoke (offline commands only)
-        shell: bash
-        env:
-          THREADLY_DATA_DIR: ${{ runner.temp }}/threadly-cli-smoke
-        run: |
-          racket racket/cli.rkt version
-          racket racket/cli.rkt doctor
-          racket racket/cli.rkt bad-command 2>/dev/null && exit 1 || test $? -eq 2
 
-  macos-host:
-    name: macOS host build
-    runs-on: macos-latest
+  glaze-package:
+    name: Glaze development package (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    needs: backend
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest, windows-latest]
     steps:
       - uses: actions/checkout@v4
-      - name: Checkout Rivet (sibling)
-        uses: actions/checkout@v4
-        with:
-          repository: turlamai/rivet
-          ref: ${{ env.RIVET_PIN }}
-          path: rivet
-      - name: Install Racket (CS, arm64)
-        uses: Bogdanp/setup-racket@v1.15
+      - uses: Bogdanp/setup-racket@v1.15
         with:
           version: stable
           distribution: full
-          architecture: arm64
-      - name: Link Rivet
-        run: raco pkg install --auto --no-docs --link "$GITHUB_WORKSPACE/rivet"
-      - name: Build + package + verify
-        run: raco rivet package
-      - name: Store contract fixtures (delayed-response, issue #2)
-        env:
-          RIVET_ROOT: ${{ github.workspace }}/rivet
-          RIVET_RACKET_FRAMEWORK_DIR: ${{ github.workspace }}/.rivet/stage/Frameworks
-        run: |
-          # Rivet's own runtime discovery, same source `raco rivet build`
-          # uses for its -Xcc include path.
-          racket_include="$(raco rivet doctor --json | jq -r '.runtime["include-dir"]')"
-          swift test --package-path macos-host --scratch-path .rivet/build/macos \
-            -Xcc "-I${racket_include}"
-      - name: Launch smoke (ad-hoc build)
-        run: |
-          open dist/threadly.app
-          sleep 10
-          pgrep -f "threadly.app" >/dev/null || { echo "::error::app did not stay running"; exit 1; }
-          pkill -f "threadly.app" || true
-
-  linux-host:
-    name: Linux host (GTK4 build)
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-      - name: Checkout Rivet (sibling)
-        uses: actions/checkout@v4
-        with:
-          repository: turlamai/rivet
-          ref: ${{ env.RIVET_PIN }}
-          path: rivet
-      - name: Install Racket (CS)
-        uses: Bogdanp/setup-racket@v1.15
-        with:
-          version: stable
-          distribution: full
-      - name: Install GTK toolchain
+      - name: Linux WebView prerequisites
+        if: runner.os == 'Linux'
         run: |
           sudo apt-get update
-          sudo apt-get install -y cmake ninja-build pkg-config \
-            libgtk-4-dev libadwaita-1-dev libjson-glib-dev \
-            libsecret-1-dev libglib2.0-dev libwebkitgtk-6.0-dev \
-            libncurses-dev zlib1g-dev liblz4-dev
-      - name: Link Rivet
-        run: raco pkg install --auto --no-docs --link "$GITHUB_WORKSPACE/rivet"
-      # Builds and caches the embeddable Racket CS runtime and exports
-      # RIVET_RACKET_* for the CMake host build.
-      - name: Set up embeddable Racket CS
-        uses: ./rivet/.github/actions/setup-embed-racket
-      # The source-built minimal runtime ships without the packages that
-      # provide `raco make` (compiler-lib) and `raco ctool` (cext-lib), which
-      # `raco rivet build` drives to compile the backend.
-      - name: Install raco commands into the embeddable runtime
-        run: raco pkg install --auto --no-docs compiler-lib cext-lib
-      - name: Build host
-        run: raco rivet build
-      - name: Headless boot smoke
-        run: |
-          sudo apt-get install -y xvfb
-          xvfb-run -a ./.rivet/stage/RivetHost &
-          APP_PID=$!
-          sleep 8
-          kill -0 $APP_PID
-          kill $APP_PID
-
-  windows-host:
-    name: Windows host build (WinUI 3)
-    runs-on: windows-latest
-    steps:
-      - uses: actions/checkout@v4
-      - name: Checkout Rivet (sibling)
-        uses: actions/checkout@v4
-        with:
-          repository: turlamai/rivet
-          ref: ${{ env.RIVET_PIN }}
-          path: rivet
-      - name: Install Racket (CS)
-        uses: Bogdanp/setup-racket@v1.15
-        with:
-          version: stable
-          distribution: full
-      - name: Link Rivet
-        run: raco pkg install --auto --no-docs --link "$env:GITHUB_WORKSPACE\rivet"
-      - name: Build + package + verify
-        run: raco rivet package
+          sudo apt-get install -y libgtk-3-dev libwebkit2gtk-4.1-dev xvfb
+      - name: Install Glaze
         shell: bash
+        run: raco pkg install --auto --no-docs --skip-installed "https://github.com/turlamai/glaze.git#$GLAZE_PIN"
+      - name: Build native development package
+        shell: bash
+        run: |
+          version="$(tr -d '[:space:]' < VERSION)"
+          raco glaze build --entry host/main.rkt --name Threadly --version "$version" --identifier site.jrtx.threadly --out dist
+          test -d dist
+      - uses: actions/upload-artifact@v4
+        with:
+          name: threadly-glaze-development-${{ runner.os }}
+          path: dist/
+          if-no-files-found: error

@@ -1,5 +1,7 @@
 # Threadly
 
+> **Development branch:** Threadly is switching to a single Glaze desktop host ([#24](https://github.com/turlamai/threadly/issues/24)). The new build is a reading preview, not a qualified release. Existing download links and historical feature/installer descriptions below apply to earlier published versions only. Signed updates, login/write/AI UI and native package acceptance are pending.
+
 A native client for the Racket community forum — browse, read, and
 search [racket.discourse.group](https://racket.discourse.group) without
 opening a browser tab. The forum is where Racket's design decisions,
@@ -133,9 +135,7 @@ racket racket/cli.rkt search "raco"     # search the archive
 racket racket/cli.rkt doctor            # local environment check (offline)
 ```
 
-Threadly follows the [Rivet](https://github.com/turlamai/rivet)
-architecture: a Racket engine behind first-party native hosts. The macOS
-shell lives in `macos-host/` and builds through `raco rivet build`.
+Desktop development uses [Glaze](https://github.com/turlamai/glaze): a standalone Racket engine and one native WebView UI. Entry: `host/main.rkt`; build with `raco glaze build --entry host/main.rkt --name Threadly`.
 
 ## License
 

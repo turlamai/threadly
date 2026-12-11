@@ -1,5 +1,7 @@
 # Threadly 使用指南
 
+> **开发分支：** Threadly 正迁移至唯一的 Glaze 桌面宿主（[#24](https://github.com/turlamai/threadly/issues/24)）。新构建仅为阅读预览，尚未正式发布。下方历史安装包与功能说明仅适用于既有发行版本；签名更新、登录/写操作/AI 界面和原生安装验收仍待完成。
+
 [English](USER-GUIDE.md) · **简体中文**
 
 在原生桌面窗口中阅读和搜索 Racket 社区论坛。

@@ -1,5 +1,7 @@
 # Third-party notices
 
+> Historical notices below apply to earlier published artifacts. The Glaze development package's complete dependency and license inventory must be verified before the replacement release.
+
 Threadly builds on the components below. Each entry names where the
 component enters the shipped artifacts and the license it is distributed
 under; consult the upstream license files for full terms. The Rivet
