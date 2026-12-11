@@ -1,7 +1,7 @@
 #lang racket/base
 ;; First Glaze carrier: direct reading/search API; no RVT1 transport.
 (require glaze/app glaze/api glaze/api-macros glaze/types glaze/events
-         racket/runtime-path racket/file
+         racket/runtime-path racket/file racket/path
          (only-in glaze/webview/main webview-title webview-url webview-capture! webview-close)
          (only-in "../racket/core/cache.rkt" cache-store!)
          (only-in "../racket/core/discourse.rkt" forum-cache-key) "../racket/version.rkt" "../racket/account-domain.rkt"
@@ -38,11 +38,17 @@
    (accountStatus) (account-status-json)])
 (define-runtime-path source-public "public")
 (define (public-dir)
-  (define packaged-public (build-path (current-directory) "public"))
-  (cond
-    [(file-exists? (build-path source-public "index.html")) source-public]
-    [(file-exists? (build-path packaged-public "index.html")) packaged-public]
-    [else (error 'threadly "packaged frontend is missing")]))
+  ;; Never load privileged frontend code from an arbitrary working directory.
+  ;; The bundled runtime path is authoritative; the remaining candidates
+  ;; cover the packager's bin/public and macOS Resources/public layouts.
+  (define exe-dir (path-only (path->complete-path (find-system-path 'run-file))))
+  (or (for/or ([candidate (in-list
+                            (list source-public
+                                  (build-path exe-dir "public")
+                                  (build-path exe-dir 'up "public")
+                                  (build-path exe-dir 'up "Resources" "public")))])
+        (and (file-exists? (build-path candidate "index.html")) candidate))
+      (error 'threadly "packaged frontend is missing")))
 
 (define (launch #:on-ready [ready (lambda (_wv _url) (void))])
   (ensure-data-dir!)
