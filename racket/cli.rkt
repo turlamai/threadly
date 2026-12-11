@@ -18,8 +18,7 @@
          "core/paths.rkt"
          "ai.rkt"
          "auth.rkt"
-         "version.rkt"
-         (prefix-in upd: "update.rkt"))
+         "version.rkt")
 
 ;; ---- argument parsing -------------------------------------------------------
 
@@ -56,7 +55,7 @@
          "  ai-config            show / set the AI endpoint:"
          "                       [--base-url U --api-key K --model M"
          "                        --target-lang L]"
-         "  update-check         check the signed update feed"
+         "  update-check         report update qualification status"
          "  doctor               local environment check (offline)"
          ""
          "flags:"
@@ -223,18 +222,11 @@
            0))
      (displayln (format "cache:    ~a entrie~a" entries (if (= entries 1) "y" "s")))]))
 
-;; verify the signed feed and report; never raises
+;; Fail closed during the desktop carrier cutover. No unverified network
+;; update or installer is allowed while the replacement verifier is pending.
 (define (cmd-update-check)
-  (define result
-    (with-handlers ([exn:fail? (lambda (e) (list 'failed (exn-message e)))])
-      (upd:update-check-result app-version)))
-  (match result
-    [(list 'available version)
-     (displayln (format "update available: ~a (current ~a)" version app-version))]
-    [(list 'up-to-date) (displayln "up to date")]
-    [(list 'unavailable reason) (displayln (format "unavailable: ~a" reason))]
-    [(list 'failed reason) (displayln (format "check failed: ~a" reason))]
-    [_ (displayln "unknown result")]))
+  (displayln "Threadly: signed updates are not enabled in the Glaze development build." (current-error-port))
+  (exit 2))
 
 ;; ---- entry ------------------------------------------------------------------
 

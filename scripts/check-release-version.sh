@@ -20,14 +20,9 @@ if [[ -n "$TAG" ]]; then
     fail "tag '$TAG' does not match VERSION '$VERSION'"
 fi
 
-# The Rivet app manifest carries the product version on this tree.
-RIVET_RKTD_VERSION="$(grep -o '"[0-9]*\.[0-9]*\.[0-9]*"' "$ROOT/rivet.rktd" | head -n1 | tr -d '"')"
-[[ "$RIVET_RKTD_VERSION" == "$VERSION" ]] || \
-  fail "rivet.rktd version '$RIVET_RKTD_VERSION' does not match VERSION '$VERSION'"
-
 # The backend version module embeds the release identity for the RPC, the
 # CLI and the update feed.
 grep -qF "(define app-version \"$VERSION\")" "$ROOT/racket/version.rkt" || \
   fail "racket/version.rkt app-version does not match VERSION '$VERSION'"
 
-echo "release preflight: version $VERSION is aligned (VERSION == rivet.rktd == racket/version.rkt)"
+echo "release preflight: version $VERSION is aligned (VERSION == racket/version.rkt)"

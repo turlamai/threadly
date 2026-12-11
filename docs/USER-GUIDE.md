@@ -1,5 +1,7 @@
 # Threadly user guide
 
+> **Development branch:** Threadly is switching to a single Glaze desktop host ([#24](https://github.com/turlamai/threadly/issues/24)). The new build is a reading preview, not a qualified release. Existing download links and historical feature/installer descriptions below apply to earlier published versions only. Signed updates, login/write/AI UI and native package acceptance are pending.
+
 **English** · [简体中文](USER-GUIDE.zh-CN.md)
 
 Read and search the Racket community forum in a native desktop window.

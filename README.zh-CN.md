@@ -1,5 +1,7 @@
 # Threadly
 
+> **开发分支：** Threadly 正迁移至唯一的 Glaze 桌面宿主（[#24](https://github.com/turlamai/threadly/issues/24)）。新构建仅为阅读预览，尚未正式发布。下方历史安装包与功能说明仅适用于既有发行版本；签名更新、登录/写操作/AI 界面和原生安装验收仍待完成。
+
 Racket 社区论坛的原生客户端——不开浏览器标签页就能浏览、阅读、全文搜索
 [racket.discourse.group](https://racket.discourse.group)。Racket 的设计讨论、
 提案与生态动态都发生在这个论坛上,Threadly 给这些长技术帖一套配得上内容
@@ -94,9 +96,7 @@ racket racket/cli.rkt search "raco"     # 搜索归档
 racket racket/cli.rkt doctor            # 本地环境自检(离线)
 ```
 
-Threadly 遵循 [Rivet](https://github.com/turlamai/rivet) 架构:
-Racket 引擎 + 各平台第一方原生 UI。macOS 壳在 `macos-host/`,通过
-`raco rivet build` 构建。
+桌面端使用 [Glaze](https://github.com/turlamai/glaze)：独立 Racket 业务引擎 + 单一 WebView 界面，入口 `host/main.rkt`，开发构建 `raco glaze build --entry host/main.rkt --name Threadly`。
 
 ## 许可证
 

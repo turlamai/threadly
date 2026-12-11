@@ -196,3 +196,53 @@
 - 行内文字链接的命中区不足 24px（上轮基线遗留，面广）：本轮未动，需逐页裁决是加内边距还是改成按钮。
 - 上文已记的尺度待办（圆角、字号、字重）不变，继续渐进对齐。
 - §10 核心屏打磨轮：每轮须 owner 裁决；本轮只有 agent 的测量与自评，不计入打磨轮次。
+
+
+## Desktop Glaze replacement slice (#24)
+
+The approved browse/thread prototypes remain the design source; this slice does
+not redesign them. The real native window omits the prototype's simulated OS
+traffic lights and outer demo canvas. `host/public/shared.css` is a byte-for-byte
+copy guarded by CI; reader-only rules adapt the existing thread prototype.
+The replacement is a read-only migration preview, not a release or complete
+six-screen implementation. Cooked HTML keeps its reading semantics only via
+an inert parse and element/attribute allowlist; arbitrary remote images,
+navigation inside the privileged WebView, executable markup and embedded frames
+are not permitted. Same-forum images and topic links are supported; external
+links are displayed for manual copy until the safe native opener is qualified.
+Account writing, notifications, AI, full position restoration across unloaded
+pages, native screenshot/interaction qualification and release replacement
+remain tracked by #24. The native mobile roadmap is unchanged.
+
+Reading progress uses a versioned, atomically replaced local JSON document under
+`THREADLY_DATA_DIR`, independent of WebView origin and HTTP port. It stores only
+topic ID, scroll offset and deepest post number. Deepest progress is monotonic;
+scroll position can move backward. Writes are debounced and serialized in the
+frontend; the backend serializes updates. Corrupt documents are preserved, not
+silently reset. This preview does not import legacy native host read-state files
+or guarantee a pending debounced write survives abrupt process termination.
+
+### Draft and account boundary (#24)
+
+The direct Glaze draft routes are a domain/API slice, not a visible reply
+composer. Local drafts are keyed by credential scope and topic; an opaque,
+process-local session token prevents a delayed save from crossing an observed
+account switch. Drafts never post to the forum; explicit empty text deletes
+that topic's draft. Cache v2 separates anonymous and authenticated responses;
+legacy URL-only cache files are intentionally not read. Signed GET redirects
+cannot forward credentials across origins. The existing documented suspension
+of user API key issuance is unchanged; live sign-in, reply and notifications
+remain unqualified. No compatibility migration of old draft/cache files is
+attempted in this slice.
+
+
+## 2026-12-11 desktop carrier cutover
+
+Owner priority: remove the retired desktop implementations before the rest of
+UI parity. Their design references above are historical, not active source paths.
+Glaze is the single desktop implementation; the existing prototypes and reader
+contract remain authoritative. No UI redesign in this slice. Native mobile
+roadmap remains Swift/Kotlin. Production releases are blocked until acceptance.
+
+
+Packager contract: frontend assets live in `host/public/`, matching the pinned Glaze staging convention. Development packaging checks byte-identical assets; Linux additionally attempts an isolated packaged native launch with fixture data and screenshot capture. This gate is not evidence of complete reader interaction or macOS/Windows native acceptance.
