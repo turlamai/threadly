@@ -45,7 +45,7 @@ jobs:
         if: runner.os != 'macOS'
         uses: Bogdanp/setup-racket@v1.15
         with:
-          version: stable
+          version: '9.3'
           distribution: full
       - name: Use Racket on the shared macOS runner
         if: runner.os == 'macOS'
@@ -176,7 +176,7 @@ jobs:
       - name: Install Racket (CS)
         uses: Bogdanp/setup-racket@v1.15
         with:
-          version: stable
+          version: '9.3'
           distribution: full
       - name: Install GTK toolchain
         run: |
@@ -221,7 +221,7 @@ jobs:
       - name: Install Racket (CS)
         uses: Bogdanp/setup-racket@v1.15
         with:
-          version: stable
+          version: '9.3'
           distribution: full
       - name: Link Rivet
         run: raco pkg install --auto --no-docs --link "$env:GITHUB_WORKSPACE\rivet"
